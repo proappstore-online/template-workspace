@@ -1,6 +1,20 @@
-import type { ReactNode, TextareaHTMLAttributes } from 'react'
+import type { AnchorHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
+import { navigate, useDocumentTitle } from '@proappstore/sdk'
 
+/** A real link, so it can be copied or opened in a new tab; an ordinary click does not load the page again. */
+export function Link({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+  return (
+    <a href={href} {...rest} onClick={(e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      navigate(href)
+    }} />
+  )
+}
+
+/** A screen: its heading, and its name in the browser tab. */
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  useDocumentTitle(`${title} — APPNAME`)
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <div className="mb-4 flex items-end justify-between gap-4">

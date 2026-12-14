@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Input } from '@proappstore/sdk/ui'
 import { app, batch, x } from '../api'
-import { Field, Section } from '../components'
+import { Field, Link, Section } from '../components'
 import { useWorkspace } from '../workspace'
 
 export function Settings() {
@@ -49,7 +49,7 @@ export function Settings() {
 
       <div className="mt-8 max-w-md space-y-3">
         <h2 className="font-semibold text-ink">Membership</h2>
-        <p className="text-sm text-muted">You belong to {workspaces.length} workspace{workspaces.length === 1 ? '' : 's'}. <a href="#/join" className="text-accent hover:underline">Create or join another</a>.</p>
+        <p className="text-sm text-muted">You belong to {workspaces.length} workspace{workspaces.length === 1 ? '' : 's'}. <Link href="/join" className="text-accent hover:underline">Create or join another</Link>.</p>
         <Button variant="danger" onClick={leave}>Leave this workspace</Button>
       </div>
       {msg ? <p role="status" className="mt-4 text-sm text-muted">{msg}</p> : null}

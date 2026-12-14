@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { app, can, q, money, when, type PendingApproval } from '../api'
-import { Empty, Row, Section } from '../components'
+import { Empty, Link, Row, Section } from '../components'
 import { useWorkspace } from '../workspace'
 import { DecideButtons } from './Records'
 
@@ -20,7 +20,7 @@ export function Approvals() {
         {rows.map((a) => (
           <Row key={a.id}>
             <div>
-              <a href={`#/records/${a.record_id}`} className="font-semibold text-ink hover:underline">{a.title}</a>
+              <Link href={`/records/${a.record_id}`} className="font-semibold text-ink hover:underline">{a.title}</Link>
               <p className="text-xs text-muted">{a.type} · {money(a.amount)} · by {a.requested_by_name ?? a.requested_by} · {when(a.created_at)}{a.note ? ` · “${a.note}”` : ''}</p>
             </div>
             <div className="flex items-center gap-2">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@proappstore/sdk/ui'
 import { q, when, type Activity as Row } from '../api'
-import { Empty, Section } from '../components'
+import { Empty, Link, Section } from '../components'
 import { useWorkspace } from '../workspace'
 
 export function Activity() {
@@ -24,7 +24,7 @@ export function Activity() {
         {rows.map((a) => (
           <li key={a.id} className="border-b border-line py-2">
             <span className="text-muted">{when(a.created_at)}</span> · <strong className="text-ink">{a.user_name ?? a.user_id}</strong> · {a.action}
-            {a.entity_type === 'record' ? <> · <a href={`#/records/${a.entity_id}`} className="text-accent hover:underline">record</a></> : <> · {a.entity_type} {a.entity_id}</>}
+            {a.entity_type === 'record' ? <> · <Link href={`/records/${a.entity_id}`} className="text-accent hover:underline">record</Link></> : <> · {a.entity_type} {a.entity_id}</>}
             {a.changes && a.changes !== '{}' ? <code className="ml-2 text-xs text-muted">{a.changes}</code> : null}
           </li>
         ))}

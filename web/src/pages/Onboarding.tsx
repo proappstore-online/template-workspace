@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { navigate } from '@proappstore/sdk'
 import { Button, Input } from '@proappstore/sdk/ui'
 import { app, batch } from '../api'
 import { Field, Section } from '../components'
@@ -22,7 +23,7 @@ export function Onboarding({ join }: { join: boolean }) {
       const [created] = await batch('create_workspace', { workspace_id: id, name: name.trim(), display_name: me.name })
       if (!created) throw new Error('Nothing was created.')
       await select(id)
-      location.hash = '#/'
+      navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the workspace')
     } finally {
@@ -39,7 +40,7 @@ export function Onboarding({ join }: { join: boolean }) {
       if (!joined) throw new Error('That code is unknown, already used, or you are already a member.')
       // the invitation decided which workspace: reload the list and pick the newest membership
       await select('')
-      location.hash = '#/'
+      navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not join')
     } finally {

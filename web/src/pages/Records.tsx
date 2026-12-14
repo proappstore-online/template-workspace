@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { navigate, useLeaveGuard } from '@proappstore/sdk'
 import { Button, Input } from '@proappstore/sdk/ui'
 import { batch, q, money, when, RECORD_TYPES, type Approval, type Member, type RecordDetail, type RecordRow } from '../api'
-import { Empty, Field, Row, Section, Status, TextArea, selectClass } from '../components'
+import { Empty, Field, Link, Row, Section, Status, TextArea, selectClass } from '../components'
 import { useWorkspace } from '../workspace'
 
 export function Records() {
@@ -21,7 +22,7 @@ export function Records() {
   useEffect(() => { load() }, [load])
 
   return (
-    <Section title="Records" action={<Button onClick={() => { location.hash = '#/records/new' }}>New record</Button>}>
+    <Section title="Records" action={<Button onClick={() => navigate('/records/new')}>New record</Button>}>
       <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); load() }} role="search">
         <div className="min-w-48 flex-1"><Input aria-label="Search" placeholder="Search title or notes" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className={selectClass + ' w-auto'}>
@@ -39,7 +40,7 @@ export function Records() {
         {rows.map((r) => (
           <Row key={r.id}>
             <div>
-              <a href={`#/records/${r.id}`} className="font-semibold text-ink hover:underline">{r.title}</a>
+              <Link href={`/records/${r.id}`} className="font-semibold text-ink hover:underline">{r.title}</Link>
               <p className="text-xs text-muted">{r.type} · {money(r.amount)} · {when(r.created_at)}</p>
             </div>
             <Status value={r.status} />
@@ -56,6 +57,7 @@ export function RecordPage({ id }: { id: string }) {
   const [rec, setRec] = useState<RecordDetail | null | undefined>(undefined)
   const [note, setNote] = useState('')
   const [flash, setFlash] = useState('')
+  useLeaveGuard(note !== '', 'Leave without sending your note?')
   const load = useCallback(async () => {
     if (!active) return
     const [row] = await q<RecordDetail>('get_record', { id, workspace_id: active.id })
@@ -72,6 +74,7 @@ export function RecordPage({ id }: { id: string }) {
 
   async function run(name: string, params: Record<string, unknown>, okMsg: string) {
     const changes = await batch(name, { workspace_id: active!.id, ...params })
+    if (changes[0]) setNote('')
     setFlash(changes[0] ? okMsg : 'Nothing changed — the record moved on, or this is not allowed for your role.')
     await load()
   }
@@ -83,11 +86,11 @@ export function RecordPage({ id }: { id: string }) {
 
       <div className="mt-6 flex flex-wrap gap-2">
         {rec.status === 'draft' || rec.status === 'rejected' ? <>
-          <Button variant="secondary" onClick={() => { location.hash = `#/records/${id}/edit` }}>Edit</Button>
+          <Button variant="secondary" onClick={() => navigate(`/records/${id}/edit`)}>Edit</Button>
           <Button onClick={() => run('submit_record', { id, approval_id: crypto.randomUUID(), note }, 'Submitted for approval.')}>Submit for approval</Button>
         </> : null}
         {rec.status === 'approved' && elevated ? <Button onClick={() => run('close_record', { id }, 'Closed.')}>Close</Button> : null}
-        {rec.status !== 'closed' ? <Button variant="danger" onClick={() => { if (confirm('Archive this record? It leaves the lists but stays in the audit trail.')) run('archive_record', { id }, 'Archived.').then(() => { location.hash = '#/records' }) }}>Archive</Button> : null}
+        {rec.status !== 'closed' ? <Button variant="danger" onClick={() => { if (confirm('Archive this record? It leaves the lists but stays in the audit trail.')) run('archive_record', { id }, 'Archived.').then(() => navigate('/records')) }}>Archive</Button> : null}
       </div>
       {rec.status === 'draft' || rec.status === 'rejected' ? <div className="mt-3 max-w-md"><Field label="Note for the approver"><TextArea aria-label="Note for the approver" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field></div> : null}
       {flash ? <p role="status" className="mt-3 text-sm text-muted">{flash}</p> : null}
@@ -137,14 +140,16 @@ export function RecordForm({ id }: { id?: string }) {
   const [d, setD] = useState({ type: RECORD_TYPES[0] as string, title: '', amount: '', assignee_id: '', notes: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (patch: Partial<typeof d>) => setD((prev) => ({ ...prev, ...patch }))
+  const [dirty, setDirty] = useState(false)
+  const set = (patch: Partial<typeof d>) => { setD((prev) => ({ ...prev, ...patch })); setDirty(true) }
+  useLeaveGuard(dirty, 'Leave without saving this record?')
 
   useEffect(() => {
     if (!active) return
     q<Member>('list_members', { workspace_id: active.id }).then(setMembers)
     if (!id) return
     q<RecordDetail>('get_record', { id, workspace_id: active.id }).then(([r]) => {
-      if (!r) { location.hash = '#/records'; return }
+      if (!r) { navigate('/records'); return }
       setD({ type: r.type, title: r.title, amount: r.amount === null ? '' : String(r.amount), assignee_id: r.assignee_id ?? '', notes: r.notes })
     })
   }, [active?.id, id])
@@ -160,7 +165,7 @@ export function RecordForm({ id }: { id?: string }) {
         ? await batch('update_record', { id, ...params })
         : await batch('create_record', { id: crypto.randomUUID(), type: d.type, ...params })
       if (!changed) throw new Error('Nothing was saved. Only drafts and rejected records can be edited, by their creator or a manager.')
-      location.hash = '#/records'
+      navigate('/records', { force: true }) // Saved, so do not ask.
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save')
     } finally {
@@ -179,7 +184,7 @@ export function RecordForm({ id }: { id?: string }) {
         {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
         <div className="flex gap-2">
           <Button type="submit" loading={busy}>{id ? 'Save' : 'Create draft'}</Button>
-          <Button type="button" variant="ghost" onClick={() => { location.hash = '#/records' }}>Cancel</Button>
+          <Button type="button" variant="ghost" onClick={() => navigate('/records')}>Cancel</Button>
         </div>
       </form>
     </Section>
